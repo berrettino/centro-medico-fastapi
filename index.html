@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Centro Medico Digitale</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .header { background: #007bff; color: white; padding: 40px 0; margin-bottom: 30px; }
+    </style>
+</head>
+<body>
+    <div class="header text-center shadow">
+        <h1>Centro Medico Digitale</h1>
+        <p>Sistema di Prenotazione Real-Time</p>
+    </div>
+
+    <div class="container">
+        <div id="lista-medici" class="row mb-5"></div>
+
+        <h2 class="mb-4">Registro Prenotazioni</h2>
+        <div class="table-responsive shadow-sm bg-white p-3 rounded">
+            <table class="table table-striped">
+                <thead class="table-primary">
+                    <tr><th>ID Prenotazione</th><th>ID Paziente</th><th>ID Medico</th><th>Data e Ora</th></tr>
+                </thead>
+                <tbody id="tabella-prenotazioni"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        async function aggiornaDashboard() {
+            // 1. Carica Medici
+            const resM = await fetch('http://127.0.0.1:8000/medici');
+            const medici = await resM.json();
+            const divM = document.getElementById('lista-medici');
+            divM.innerHTML = '';
+            medici.forEach(m => {
+                divM.innerHTML += `
+                    <div class="col-md-4 mb-4">
+                        <div class="card h-100 border-0 shadow-sm">
+                            <div class="card-body text-center">
+                                <h5 class="card-title">${m.nome}</h5>
+                                <p class="badge bg-info text-dark">${m.specializzazione}</p>
+                                <p class="h5 text-primary">€${m.prezzo}</p>
+                                <button class="btn btn-outline-primary w-100" onclick="prenota(${m.id})">Prenota Ora</button>
+                            </div>
+                        </div>
+                    </div>`;
+            });
+
+            // 2. Carica Prenotazioni
+            const resP = await fetch('http://127.0.0.1:8000/lista-prenotazioni');
+            const prenotazioni = await resP.json();
+            const tbody = document.getElementById('tabella-prenotazioni');
+            tbody.innerHTML = '';
+            prenotazioni.forEach(p => {
+                tbody.innerHTML += `<tr><td>${p.id}</td><td>${p.paziente_id}</td><td>${p.medico_id}</td><td>${p.data_ora}</td></tr>`;
+            });
+        }
+
+        async function prenota(id) {
+            const nome = prompt("Inserisci Nome e Cognome:");
+            const cf = prompt("Inserisci Codice Fiscale:");
+            if (!nome || !cf) return;
+
+            const res = await fetch('http://127.0.0.1:8000/prenota', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nome_paziente: nome, codice_fiscale: cf, medico_id: id })
+            });
+
+            if (res.ok) {
+                alert("Prenotazione registrata con successo!");
+                aggiornaDashboard();
+            } else {
+                alert("Errore durante la registrazione.");
+            }
+        }
+
+        aggiornaDashboard();
+    </script>
+</body>
+</html>
